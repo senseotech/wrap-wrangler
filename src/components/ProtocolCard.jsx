@@ -1,6 +1,15 @@
 import React from 'react';
 import { toast } from 'sonner';
+import spaceMono from '@fontsource/space-mono/files/space-mono-latin-400-normal.woff2?url';
+import spaceMonoBold from '@fontsource/space-mono/files/space-mono-latin-700-normal.woff2?url';
+import crimsonProItalic from '@fontsource/crimson-pro/files/crimson-pro-latin-300-italic.woff2?url';
 import WrapDiagram from './WrapDiagram';
+
+const printFonts = [
+  { family: 'Space Mono', url: spaceMono, weight: '400' },
+  { family: 'Space Mono', url: spaceMonoBold, weight: '700' },
+  { family: 'Crimson Pro', url: crimsonProItalic, weight: '300', style: 'italic' },
+];
 
 /**
  * Generates the print-window SVG string using the same geometry as WrapDiagram.
@@ -73,7 +82,7 @@ function buildPrintDiagramSvg(dimensions) {
 export default function ProtocolCard({ calculations, unit, dimensions }) {
   const unitLabel = unit === 'inches' ? 'in' : 'cm';
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     const printWindow = window.open('', '_blank', 'width=600,height=400');
     if (!printWindow) {
       toast('Print window could not open', {
@@ -89,7 +98,6 @@ export default function ProtocolCard({ calculations, unit, dimensions }) {
         <head>
           <meta charset="UTF-8">
           <title>Field Record · Wrap Wrangler</title>
-          <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Crimson+Pro:ital,wght@1,300&display=swap" rel="stylesheet">
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
             body {
@@ -188,16 +196,22 @@ export default function ProtocolCard({ calculations, unit, dimensions }) {
             <span class="footer">Lost Province Labs · Protocol WRP‑01</span>
             <span class="rediscovered">Rediscovered, not invented.</span>
           </div>
-          <script>
-            document.fonts.ready.then(() => {
-              window.print();
-              window.addEventListener('afterprint', () => window.close());
-            });
-          </script>
         </body>
       </html>
     `);
     printWindow.document.close();
+
+    // The blank print window may not be controlled by the service worker.
+    // Read the bundled fonts from the app and pass their bytes to the print window.
+    await Promise.allSettled(printFonts.map(async ({ family, url, ...descriptors }) => {
+      const response = await fetch(url);
+      if (!response.ok) return;
+      const face = new printWindow.FontFace(family, await response.arrayBuffer(), descriptors);
+      printWindow.document.fonts.add(await face.load());
+    }));
+    if (printWindow.closed) return;
+    printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
+    printWindow.print();
   };
 
   return (
