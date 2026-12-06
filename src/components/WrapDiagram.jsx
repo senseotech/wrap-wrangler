@@ -1,51 +1,13 @@
 import React from 'react';
 
-/**
- * WrapDiagram — proportional SVG diagram of the diagonal wrap technique.
- *
- * When dimensions are provided, the inner box (parcel) and outer diamond
- * (paper square) scale to reflect the actual width:depth ratio of the box.
- * When no valid dimensions exist, falls back to a neutral static state.
- *
- * Geometry:
- *   - The outer diamond represents the paper square rotated 45°
- *   - The inner rect represents the box top-down at width:depth aspect ratio
- *   - Fold lines connect each diamond corner to the nearest two box corners
- */
-export default function WrapDiagram({ dimensions, calculations, className = '' }) {
-  const w = dimensions?.width ?? 0;
-  const d = dimensions?.depth ?? 0;
-  const hasValidDims = w > 0 && d > 0;
+const CENTER = 60;
+const DIAMOND_HALF = 54; // 6px padding in the 120×120 viewBox
+const DIAMOND_SPAN = 2 * DIAMOND_HALF;
 
-  // ViewBox is 120×120, center at (60, 60). 6px padding on each edge.
-  const CENTER = 60;
-  const MAX_HALF = 54; // max distance from center to diamond point
-
-  let boxW, boxH, diamondHalf;
-
-  if (hasValidDims) {
-    // Normalize so the longer dimension drives the box scale.
-    // Box can use up to 52% of the available half-diagonal.
-    const aspect = d / w;
-    const maxBoxHalf = MAX_HALF * 0.52;
-
-    if (w >= d) {
-      boxW = maxBoxHalf * 2;
-      boxH = boxW * aspect;
-    } else {
-      boxH = maxBoxHalf * 2;
-      boxW = boxH / aspect;
-    }
-
-    // Diamond half = box half-diagonal + a fixed margin for the fold flaps
-    const boxDiagHalf = Math.sqrt((boxW / 2) ** 2 + (boxH / 2) ** 2);
-    diamondHalf = Math.min(boxDiagHalf + MAX_HALF * 0.38, MAX_HALF);
-  } else {
-    // Static neutral state — original proportions
-    boxW = 44;
-    boxH = 36;
-    diamondHalf = MAX_HALF;
-  }
+export function getWrapDiagramLayout(dimensions, paperDiagonal) {
+  // Project the chosen base onto the theoretical sheet at the same scale.
+  const boxW = paperDiagonal ? (dimensions.width / paperDiagonal) * DIAMOND_SPAN : 44;
+  const boxH = paperDiagonal ? (dimensions.depth / paperDiagonal) * DIAMOND_SPAN : 36;
 
   const halfW = boxW / 2;
   const halfH = boxH / 2;
@@ -57,10 +19,17 @@ export default function WrapDiagram({ dimensions, calculations, className = '' }
   const boxBottom = CENTER + halfH;
 
   // Diamond points (N, E, S, W)
-  const dN = [CENTER,               CENTER - diamondHalf];
-  const dE = [CENTER + diamondHalf, CENTER              ];
-  const dS = [CENTER,               CENTER + diamondHalf];
-  const dW = [CENTER - diamondHalf, CENTER              ];
+  const dN = [CENTER,               CENTER - DIAMOND_HALF];
+  const dE = [CENTER + DIAMOND_HALF, CENTER              ];
+  const dS = [CENTER,               CENTER + DIAMOND_HALF];
+  const dW = [CENTER - DIAMOND_HALF, CENTER              ];
+
+  return { boxW, boxH, boxLeft, boxRight, boxTop, boxBottom, dN, dE, dS, dW };
+}
+
+export default function WrapDiagram({ dimensions, paperDiagonal, className = '' }) {
+  const { boxW, boxH, boxLeft, boxRight, boxTop, boxBottom, dN, dE, dS, dW } =
+    getWrapDiagramLayout(dimensions, paperDiagonal);
 
   return (
     <svg
