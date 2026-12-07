@@ -1,3 +1,11 @@
+export const paperDiagonalFormula = 'w + d + 2h';
+export const paperSideFormula = `(${paperDiagonalFormula}) ÷ √2`;
+export const cuttingNote = 'Theoretical minimums, rounded up to a tenth. No tape or overlap allowance.';
+
+export function formatCuttingSide(side) {
+  return side.toFixed(1);
+}
+
 function parseDimension(input) {
   const text = input.trim();
 
@@ -38,10 +46,10 @@ export function validateDimensions({ width, depth, height }, unit) {
     return { errors, incomplete, calculations: null };
   }
 
-  const baseDiagonal = Math.sqrt(w.value * w.value + d.value * d.value);
-  const heightAllowance = 2 * h.value;
-  const paperDiagonal = baseDiagonal + heightAllowance;
-  const paperSide = paperDiagonal / Math.sqrt(2);
+  const baseSpan = w.value + d.value;
+  const twoSideHeights = 2 * h.value;
+  const paperDiagonal = baseSpan + twoSideHeights;
+  const paperSide = paperDiagonal / Math.SQRT2;
 
   const toAlternateUnit = unit === 'inches' ? value => value * 2.54 : value => value / 2.54;
   const alternateDiagonal = toAlternateUnit(paperDiagonal);
@@ -61,7 +69,7 @@ export function validateDimensions({ width, depth, height }, unit) {
         paperSide: roundCuttingLength(toAlternateUnit(paperSide)),
         paperDiagonal: roundCuttingLength(alternateDiagonal)
       },
-      derivation: { baseDiagonal, heightAllowance, paperDiagonal, paperSide }
+      derivation: { baseSpan, twoSideHeights, paperDiagonal, paperSide }
     }
   };
 }

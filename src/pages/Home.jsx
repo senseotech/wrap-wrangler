@@ -22,7 +22,7 @@ import Onboarding from '../components/Onboarding';
 import WrapDiagram from '../components/WrapDiagram';
 import ExpertMode from '../components/ExpertMode';
 import ProtocolCard from '../components/ProtocolCard';
-import { validateDimensions } from '../lib/measurements';
+import { cuttingNote, formatCuttingSide, paperDiagonalFormula, validateDimensions } from '../lib/measurements';
 
 export default function Home() {
   const [dimensions, setDimensions] = useState({
@@ -122,8 +122,9 @@ export default function Home() {
   const unitLabel = unit === 'inches' ? 'in' : 'cm';
   const [expertMode, setExpertMode] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
+  const squareSide = calculations ? formatCuttingSide(calculations.paperSide) : '';
   const resultText = calculations
-    ? `Required Square Side: ${calculations.paperSide} ${unitLabel}\nPaper Diagonal: ${calculations.paperDiagonal} ${unitLabel}`
+    ? `Required Square Side: ${squareSide} ${unitLabel}\nPaper Diagonal: ${calculations.paperDiagonal} ${unitLabel}\n${cuttingNote}`
     : '';
   const copyPending = copyFeedback?.status === 'pending';
   const copied = copyFeedback?.status === 'copied' && copyFeedback.text === resultText;
@@ -340,7 +341,7 @@ export default function Home() {
             <div className="font-mono text-sm space-y-1 mb-4">
               <div className="flex items-baseline">
                 <span className="select-none w-44" style={{color: 'var(--text-muted)'}}>Required Square Side</span>
-                <span className="tabular-nums" style={{color: 'var(--amber-bright)'}}>{calculations.paperSide}</span>
+                <span className="tabular-nums" style={{color: 'var(--amber-bright)'}}>{squareSide}</span>
                 <span className="text-stone-400 dark:text-stone-500 text-xs ml-1">{unitLabel}</span>
               </div>
               <div className="flex items-baseline">
@@ -349,6 +350,8 @@ export default function Home() {
                 <span className="text-stone-400 dark:text-stone-500 text-xs ml-1">{unitLabel}</span>
               </div>
             </div>
+
+            <p className="text-xs text-stone-400">{cuttingNote}</p>
 
             <p
               id="manual-copy-instructions"
@@ -376,7 +379,7 @@ export default function Home() {
 
             {/* Visual Diagram */}
             <div className="mt-6 mb-2">
-              <WrapDiagram dimensions={measurements} calculations={calculations} />
+              <WrapDiagram dimensions={measurements} paperDiagonal={calculations.derivation.paperDiagonal} />
             </div>
 
             {/* Protocol Card */}
@@ -424,7 +427,7 @@ export default function Home() {
                   </DialogDescription>
                   
                   <div className="font-mono text-xs text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-stone-800/50 p-3 rounded select-none">
-                    <p className="mb-1">paper_diagonal = √(w² + d²) + 2h</p>
+                    <p className="mb-1">paper_diagonal = {paperDiagonalFormula}</p>
                     <p>paper_side = paper_diagonal / √2</p>
                   </div>
 
@@ -448,7 +451,7 @@ export default function Home() {
             </Dialog>
           </div>
             <p className="text-sm leading-relaxed mb-6 select-none" style={{fontFamily: 'var(--font-body)', color: 'var(--text-secondary)', fontWeight: 300}}>
-            Place the box centered on the square sheet. Rotate it 45 degrees. Fold each corner toward the center. The geometry locks the wrap into place with almost no trimming and often a single piece of tape.
+            Center the box on the square sheet with its base edges at 45 degrees to the paper edges. Bring the paper corners up the sides and fold them across the top.
           </p>
           <div className="flex items-center gap-3 text-xs select-none" style={{color: 'var(--text-muted)'}}>
             <span className="w-1 h-1 rounded-full" style={{backgroundColor: 'var(--amber-dim)'}} />

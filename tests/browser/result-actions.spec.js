@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectClipboardText } from './clipboard.js';
 
-const expectedText = 'Required Square Side: 12.9 cm\nPaper Diagonal: 18.2 cm';
+const expectedText = 'Required Square Side: 17.0 cm\nPaper Diagonal: 24 cm\nTheoretical minimums, rounded up to a tenth. No tape or overlap allowance.';
 const measurements = { width: '10', depth: '10', height: '2' };
 
 test.beforeEach(async ({ page }) => {
@@ -20,9 +20,9 @@ async function expectMeasurementsPreserved(page) {
   await expect(page.getByRole('button', { name: 'cm', exact: true })).toBeVisible();
   const result = page.getByText('Required Square Side', { exact: true }).locator('../..');
   await expect(result.getByText('Required Square Side', { exact: true }).locator('..'))
-    .toHaveText('Required Square Side12.9cm');
+    .toHaveText('Required Square Side17.0cm');
   await expect(result.getByText('Paper Diagonal', { exact: true }).locator('..'))
-    .toHaveText('Paper Diagonal18.2cm');
+    .toHaveText('Paper Diagonal24cm');
 }
 
 test('shows copy success only after the clipboard write completes', async ({ page, isMobile }) => {

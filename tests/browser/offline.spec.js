@@ -34,12 +34,12 @@ test('reopens offline and calculates a new Field Record with local fonts', async
   await offlinePage.getByRole('textbox', { name: 'height' }).fill('2');
   await offlinePage.getByRole('button', { name: 'Toggle Expert Mode' }).click();
   await expect(offlinePage.getByText('Required Square Side', { exact: true }).locator('..'))
-    .toHaveText('Required Square Side12.9cm');
+    .toHaveText('Required Square Side17.0cm');
   await expect(offlinePage.getByText('Derivation · raw values')).toBeVisible();
-  await expect(offlinePage.getByText('≈ 12.8284 cm')).toBeVisible();
+  await expect(offlinePage.getByText('≈ 16.9706 cm')).toBeVisible();
   await expect(offlinePage.locator('svg[viewBox="0 0 120 120"] polygon').first()).toBeVisible();
   await offlinePage.getByRole('button', { name: 'Copy results' }).click();
-  await expectClipboardText(offlinePage, browserName, 'Required Square Side: 12.9 cm\nPaper Diagonal: 18.2 cm');
+  await expectClipboardText(offlinePage, browserName, 'Required Square Side: 17.0 cm\nPaper Diagonal: 24 cm\nTheoretical minimums, rounded up to a tenth. No tape or overlap allowance.');
 
   await offlinePage.evaluate(() => {
     const open = window.open.bind(window);
@@ -54,7 +54,7 @@ test('reopens offline and calculates a new Field Record with local fonts', async
     offlinePage.getByRole('button', { name: 'Print', exact: true }).click(),
   ]);
   await expect(printPreview).toHaveTitle('Field Record · Wrap Wrangler');
-  await expect(printPreview.locator('.value')).toHaveText(['12.9', '18.2']);
+  await expect(printPreview.locator('.value')).toHaveText(['17.0', '24']);
   await expect(printPreview.locator('html')).toHaveAttribute('data-print-requested', 'true');
   const printFontsLoaded = await printPreview.evaluate(async () => {
     const faces = await Promise.all([

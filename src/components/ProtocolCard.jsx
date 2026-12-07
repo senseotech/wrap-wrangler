@@ -3,7 +3,8 @@ import { toast } from 'sonner';
 import spaceMono from '@fontsource/space-mono/files/space-mono-latin-400-normal.woff2?url';
 import spaceMonoBold from '@fontsource/space-mono/files/space-mono-latin-700-normal.woff2?url';
 import crimsonProItalic from '@fontsource/crimson-pro/files/crimson-pro-latin-300-italic.woff2?url';
-import WrapDiagram from './WrapDiagram';
+import WrapDiagram, { getWrapDiagramLayout } from './WrapDiagram';
+import { cuttingNote, formatCuttingSide, paperSideFormula } from '../lib/measurements';
 
 const printFonts = [
   { family: 'Space Mono', url: spaceMono, weight: '400' },
@@ -11,49 +12,9 @@ const printFonts = [
   { family: 'Crimson Pro', url: crimsonProItalic, weight: '300', style: 'italic' },
 ];
 
-/**
- * Generates the print-window SVG string using the same geometry as WrapDiagram.
- * If WrapDiagram's layout logic changes, keep this in sync.
- */
-function buildPrintDiagramSvg(dimensions) {
-  const w = dimensions?.width ?? 0;
-  const d = dimensions?.depth ?? 0;
-  const hasValidDims = w > 0 && d > 0;
-
-  const CENTER = 60;
-  const MAX_HALF = 54;
-
-  let boxW, boxH, diamondHalf;
-
-  if (hasValidDims) {
-    const aspect = d / w;
-    const maxBoxHalf = MAX_HALF * 0.52;
-    if (w >= d) {
-      boxW = maxBoxHalf * 2;
-      boxH = boxW * aspect;
-    } else {
-      boxH = maxBoxHalf * 2;
-      boxW = boxH / aspect;
-    }
-    const boxDiagHalf = Math.sqrt((boxW / 2) ** 2 + (boxH / 2) ** 2);
-    diamondHalf = Math.min(boxDiagHalf + MAX_HALF * 0.38, MAX_HALF);
-  } else {
-    boxW = 44;
-    boxH = 36;
-    diamondHalf = MAX_HALF;
-  }
-
-  const halfW = boxW / 2;
-  const halfH = boxH / 2;
-  const boxLeft   = CENTER - halfW;
-  const boxRight  = CENTER + halfW;
-  const boxTop    = CENTER - halfH;
-  const boxBottom = CENTER + halfH;
-
-  const dN = [CENTER,               CENTER - diamondHalf];
-  const dE = [CENTER + diamondHalf, CENTER              ];
-  const dS = [CENTER,               CENTER + diamondHalf];
-  const dW = [CENTER - diamondHalf, CENTER              ];
+function buildPrintDiagramSvg(dimensions, paperDiagonal) {
+  const { boxW, boxH, boxLeft, boxRight, boxTop, boxBottom, dN, dE, dS, dW } =
+    getWrapDiagramLayout(dimensions, paperDiagonal);
 
   const pt = (p) => `${p[0]},${p[1]}`;
   const ln = (x1, y1, x2, y2, sw = '0.7') =>
@@ -82,6 +43,9 @@ function buildPrintDiagramSvg(dimensions) {
 export default function ProtocolCard({ calculations, unit, dimensions }) {
   const unitLabel = unit === 'inches' ? 'in' : 'cm';
 
+  const squareSide = formatCuttingSide(calculations.paperSide);
+  const { paperDiagonal } = calculations.derivation;
+
   const handlePrint = async () => {
     const printWindow = window.open('', '_blank', 'width=600,height=400');
     if (!printWindow) {
@@ -91,7 +55,7 @@ export default function ProtocolCard({ calculations, unit, dimensions }) {
       return;
     }
 
-    const diagramSvg = buildPrintDiagramSvg(dimensions);
+    const diagramSvg = buildPrintDiagramSvg(dimensions, paperDiagonal);
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
@@ -153,6 +117,12 @@ export default function ProtocolCard({ calculations, unit, dimensions }) {
               margin-top: 14px;
               display: block;
             }
+            .cutting-note {
+              display: block;
+              font-size: 10px;
+              color: #555;
+              margin-top: 8px;
+            }
             .divider {
               border: none;
               border-top: 1px solid #eee;
@@ -180,15 +150,16 @@ export default function ProtocolCard({ calculations, unit, dimensions }) {
                 <span class="label">Field Record</span>
                 <div class="row">
                   <span class="field-label">Square Side</span>
-                  <span class="value">${calculations?.paperSide}</span>
+                  <span class="value">${squareSide}</span>
                   <span class="unit">${unitLabel}</span>
                 </div>
                 <div class="row">
                   <span class="field-label">Paper Diagonal</span>
-                  <span class="value">${calculations?.paperDiagonal}</span>
+                  <span class="value">${calculations.paperDiagonal}</span>
                   <span class="unit">${unitLabel}</span>
                 </div>
-                <span class="formula">(√(w²+d²) + 2h) ÷ √2</span>
+                <span class="formula">${paperSideFormula}</span>
+                <span class="cutting-note">${cuttingNote}</span>
               </div>
               ${diagramSvg}
             </div>
@@ -225,20 +196,20 @@ export default function ProtocolCard({ calculations, unit, dimensions }) {
           <div className="font-mono text-sm space-y-1 mb-4">
             <div className="flex items-baseline gap-2">
               <span className="text-xs select-none w-36" style={{color: 'var(--text-muted)'}}>Square Side</span>
-              <span className="tabular-nums font-medium" style={{color: 'var(--amber-bright)'}}>{calculations?.paperSide}</span>
+              <span className="tabular-nums font-medium" style={{color: 'var(--amber-bright)'}}>{squareSide}</span>
               <span className="text-xs" style={{color: 'var(--text-muted)'}}>{unitLabel}</span>
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-xs select-none w-36" style={{color: 'var(--text-muted)'}}>Paper Diagonal</span>
-              <span className="tabular-nums" style={{color: 'var(--amber-bright)'}}>{calculations?.paperDiagonal}</span>
+              <span className="tabular-nums" style={{color: 'var(--amber-bright)'}}>{calculations.paperDiagonal}</span>
               <span className="text-xs" style={{color: 'var(--text-muted)'}}>{unitLabel}</span>
             </div>
           </div>
           <p className="font-mono text-[10px] select-none" style={{color: 'var(--text-dim)'}}>
-            (√(w²+d²) + 2h) ÷ √2
+            {paperSideFormula}
           </p>
         </div>
-        <WrapDiagram dimensions={dimensions} calculations={calculations} className="w-16 h-16 shrink-0" />
+        <WrapDiagram dimensions={dimensions} paperDiagonal={paperDiagonal} className="w-16 h-16 shrink-0" />
       </div>
 
       <div className="mt-4 pt-4 flex items-center justify-between"

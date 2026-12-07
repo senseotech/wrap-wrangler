@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatCuttingSide } from '../lib/measurements';
 
 function formatRaw(value, unit) {
   const display = Number(value.toPrecision(6));
@@ -11,8 +12,8 @@ export default function ExpertMode({ calculations, unit }) {
   const { derivation, alternate } = calculations;
 
   const rows = [
-    { label: '√(w² + d²)', value: formatRaw(derivation.baseDiagonal, unitLabel), note: 'base diagonal' },
-    { label: '+ 2h', value: formatRaw(derivation.heightAllowance, unitLabel), note: 'height allowance' },
+    { label: 'w + d', value: formatRaw(derivation.baseSpan, unitLabel), note: 'base span' },
+    { label: '+ 2h', value: formatRaw(derivation.twoSideHeights, unitLabel), note: 'two side heights' },
     { label: 'paper_diagonal', value: formatRaw(derivation.paperDiagonal, unitLabel), note: 'raw diagonal' },
     { label: '÷ √2', value: '÷ 1.4142…', note: '' },
     { label: 'paper_side', value: formatRaw(derivation.paperSide, unitLabel), note: 'raw side' },
@@ -40,7 +41,7 @@ export default function ExpertMode({ calculations, unit }) {
         <div className="font-mono text-xs space-y-1">
           <div className="flex items-baseline gap-3">
             <span className="text-stone-400 dark:text-stone-500 w-32 shrink-0 select-none">Required Side</span>
-            <span className="tabular-nums" style={{color: 'var(--amber-bright)'}}>{alternate.paperSide} {altLabel}</span>
+            <span className="tabular-nums" style={{color: 'var(--amber-bright)'}}>{formatCuttingSide(alternate.paperSide)} {altLabel}</span>
           </div>
           <div className="flex items-baseline gap-3">
             <span className="text-stone-400 dark:text-stone-500 w-32 shrink-0 select-none">Paper Diagonal</span>
